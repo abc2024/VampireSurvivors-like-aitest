@@ -114,6 +114,10 @@ function love.draw()
         player:draw()
         UI:drawGameUI(player, experience, waveNumber, gameTime)
         
+        -- 显示FPS
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.print("FPS: " .. love.timer.getFPS(), 10, love.graphics.getHeight() - 30)
+        
     elseif gameState == "upgrade" then
         map:draw()
         experience:draw()

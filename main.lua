@@ -1,9 +1,13 @@
 local Map = require("map")
 local Player = require("player")
 local Enemy = require("enemy")
+local Experience = require("experience")
+local Upgrade = require("upgrade")
 local map = Map:new()
 local player = Player:new(1000, 1000)
 local enemies = {}
+local experience = Experience:new()
+local upgradeOptions = {}
 local spawnTimer = 0
 local waveNumber = 1
 local waveTimer = 0
@@ -13,6 +17,7 @@ function love.load()
     map = Map:new()
     player = Player:new(1000, 1000)
     enemies = {}
+    experience = Experience:new()
     spawnTimer = 0
     waveNumber = 1
     waveTimer = 0
@@ -23,10 +28,18 @@ function love.update(dt)
         player:update(dt, map, enemies)
         map:update(player.x, player.y)
         
+        -- 更新经验
+        if experience:update(dt, player) then
+            experience:levelUp()
+            upgradeOptions = Upgrade:getRandomOptions(3)
+            gameState = "upgrade"
+        end
+        
         -- 更新敌人
         for i = #enemies, 1, -1 do
             enemies[i]:update(dt, player)
             if enemies[i].health <= 0 then
+                experience:addGem(enemies[i].x, enemies[i].y, 10)
                 table.remove(enemies, i)
             end
         end
@@ -64,17 +77,63 @@ function love.draw()
         -- 绘制菜单
     elseif gameState == "playing" then
         map:draw()
+        experience:draw()
         
         for _, enemy in ipairs(enemies) do
             enemy:draw()
         end
         
         player:draw()
+        
+        -- 绘制经验条
+        love.graphics.setColor(0, 0, 0, 0.7)
+        love.graphics.rectangle("fill", 10, 10, 200, 20)
+        love.graphics.setColor(0, 1, 1)
+        love.graphics.rectangle("fill", 10, 10, 200 * (experience.experience / experience.experienceToNext), 20)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.print("Level " .. experience.level, 15, 13)
+        
+    elseif gameState == "upgrade" then
+        drawUpgradeScreen()
+    end
+end
+
+function drawUpgradeScreen()
+    love.graphics.setColor(0, 0, 0, 0.8)
+    love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), love.graphics.getHeight())
+    
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print("Choose an upgrade:", love.graphics.getWidth() / 2 - 60, 200)
+    
+    for i, option in ipairs(upgradeOptions) do
+        local x = love.graphics.getWidth() / 2 - 150
+        local y = 250 + i * 100
+        
+        love.graphics.setColor(0.2, 0.2, 0.3)
+        love.graphics.rectangle("fill", x, y, 300, 80)
+        
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.print(option.name, x + 10, y + 10)
+        love.graphics.print(option.description, x + 10, y + 40)
+        love.graphics.print("Press " .. i, x + 260, y + 35)
     end
 end
 
 function love.keypressed(key)
     if key == "escape" then
         love.event.quit()
+    end
+    
+    if gameState == "upgrade" then
+        if key == "1" and upgradeOptions[1] then
+            Upgrade:applyUpgrade(player, upgradeOptions[1])
+            gameState = "playing"
+        elseif key == "2" and upgradeOptions[2] then
+            Upgrade:applyUpgrade(player, upgradeOptions[2])
+            gameState = "playing"
+        elseif key == "3" and upgradeOptions[3] then
+            Upgrade:applyUpgrade(player, upgradeOptions[3])
+            gameState = "playing"
+        end
     end
 end

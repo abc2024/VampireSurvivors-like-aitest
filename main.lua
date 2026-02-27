@@ -3,6 +3,7 @@ local Player = require("player")
 local Enemy = require("enemy")
 local Experience = require("experience")
 local Upgrade = require("upgrade")
+local UI = require("ui")
 local map = Map:new()
 local player = Player:new(1000, 1000)
 local enemies = {}
@@ -11,6 +12,10 @@ local upgradeOptions = {}
 local spawnTimer = 0
 local waveNumber = 1
 local waveTimer = 0
+local gameTime = 0
+local kills = 0
+local score = 0
+local highScore = 0
 local gameState = "menu"
 
 function love.load()
@@ -21,10 +26,14 @@ function love.load()
     spawnTimer = 0
     waveNumber = 1
     waveTimer = 0
+    gameTime = 0
+    kills = 0
+    score = 0
 end
 
 function love.update(dt)
     if gameState == "playing" then
+        gameTime = gameTime + dt
         player:update(dt, map, enemies)
         map:update(player.x, player.y)
         
@@ -40,6 +49,8 @@ function love.update(dt)
             enemies[i]:update(dt, player)
             if enemies[i].health <= 0 then
                 experience:addGem(enemies[i].x, enemies[i].y, 10)
+                kills = kills + 1
+                score = score + 10
                 table.remove(enemies, i)
             end
         end
@@ -56,6 +67,14 @@ function love.update(dt)
         if waveTimer >= 30 then
             waveNumber = waveNumber + 1
             waveTimer = 0
+        end
+        
+        -- 检查游戏结束
+        if player.health <= 0 then
+            gameState = "gameover"
+            if score > highScore then
+                highScore = score
+            end
         end
     end
 end
@@ -74,7 +93,7 @@ end
 
 function love.draw()
     if gameState == "menu" then
-        -- 绘制菜单
+        UI:drawMenu(highScore)
     elseif gameState == "playing" then
         map:draw()
         experience:draw()
@@ -84,17 +103,19 @@ function love.draw()
         end
         
         player:draw()
-        
-        -- 绘制经验条
-        love.graphics.setColor(0, 0, 0, 0.7)
-        love.graphics.rectangle("fill", 10, 10, 200, 20)
-        love.graphics.setColor(0, 1, 1)
-        love.graphics.rectangle("fill", 10, 10, 200 * (experience.experience / experience.experienceToNext), 20)
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.print("Level " .. experience.level, 15, 13)
+        UI:drawGameUI(player, experience, waveNumber, gameTime)
         
     elseif gameState == "upgrade" then
+        map:draw()
+        experience:draw()
+        for _, enemy in ipairs(enemies) do
+            enemy:draw()
+        end
+        player:draw()
         drawUpgradeScreen()
+        
+    elseif gameState == "gameover" then
+        UI:drawGameOver(score, gameTime, kills, highScore)
     end
 end
 
@@ -124,7 +145,11 @@ function love.keypressed(key)
         love.event.quit()
     end
     
-    if gameState == "upgrade" then
+    if gameState == "menu" and key == "space" then
+        startGame()
+    elseif gameState == "gameover" and key == "space" then
+        startGame()
+    elseif gameState == "upgrade" then
         if key == "1" and upgradeOptions[1] then
             Upgrade:applyUpgrade(player, upgradeOptions[1])
             gameState = "playing"
@@ -136,4 +161,17 @@ function love.keypressed(key)
             gameState = "playing"
         end
     end
+end
+
+function startGame()
+    gameState = "playing"
+    player = Player:new(1000, 1000)
+    enemies = {}
+    experience = Experience:new()
+    gameTime = 0
+    kills = 0
+    score = 0
+    waveNumber = 1
+    waveTimer = 0
+    spawnTimer = 0
 end

@@ -1,14 +1,18 @@
 local Map = require("map")
+local Player = require("player")
 local map = Map:new()
+local player = Player:new(1000, 1000)
 local gameState = "menu"
 
 function love.load()
-    -- 初始化游戏
+    map = Map:new()
+    player = Player:new(1000, 1000)
 end
 
 function love.update(dt)
     if gameState == "playing" then
-        -- 更新游戏逻辑
+        player:update(dt, map)
+        map:update(player.x, player.y)
     end
 end
 
@@ -17,6 +21,7 @@ function love.draw()
         -- 绘制菜单
     elseif gameState == "playing" then
         map:draw()
+        player:draw()
     end
 end
 

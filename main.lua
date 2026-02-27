@@ -5,10 +5,12 @@ local Experience = require("experience")
 local Upgrade = require("upgrade")
 local UI = require("ui")
 local Save = require("save")
+local Effects = require("effects")
 local map = Map:new()
 local player = Player:new(1000, 1000)
 local enemies = {}
 local experience = Experience:new()
+local effects = Effects:new()
 local upgradeOptions = {}
 local spawnTimer = 0
 local waveNumber = 1
@@ -26,6 +28,7 @@ function love.load()
     player = Player:new(1000, 1000)
     enemies = {}
     experience = Experience:new()
+    effects = Effects:new()
     spawnTimer = 0
     waveNumber = 1
     waveTimer = 0
@@ -37,6 +40,7 @@ end
 function love.update(dt)
     if gameState == "playing" then
         gameTime = gameTime + dt
+        effects:update(dt)
         player:update(dt, map, enemies)
         map:update(player.x, player.y)
         
@@ -90,7 +94,9 @@ function spawnEnemy()
     local types = {"zombie", "bat", "gargoyle"}
     local type = types[math.random(1, math.min(waveNumber, #types))]
     
-    table.insert(enemies, Enemy:new(x, y, type))
+    local enemy = Enemy:new(x, y, type)
+    enemy:setEffects(effects)
+    table.insert(enemies, enemy)
 end
 
 function love.draw()
@@ -99,6 +105,7 @@ function love.draw()
     elseif gameState == "playing" then
         map:draw()
         experience:draw()
+        effects:draw()
         
         for _, enemy in ipairs(enemies) do
             enemy:draw()
@@ -110,6 +117,7 @@ function love.draw()
     elseif gameState == "upgrade" then
         map:draw()
         experience:draw()
+        effects:draw()
         for _, enemy in ipairs(enemies) do
             enemy:draw()
         end
@@ -170,6 +178,7 @@ function startGame()
     player = Player:new(1000, 1000)
     enemies = {}
     experience = Experience:new()
+    effects = Effects:new()
     gameTime = 0
     kills = 0
     score = 0

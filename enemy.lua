@@ -19,8 +19,13 @@ function Enemy:new(x, y, type)
         speed = stats.speed,
         damage = stats.damage,
         color = stats.color,
-        radius = stats.radius
+        radius = stats.radius,
+        effects = nil
     }, Enemy)
+end
+
+function Enemy:setEffects(effects)
+    self.effects = effects
 end
 
 function Enemy:update(dt, player)
@@ -55,6 +60,10 @@ end
 
 function Enemy:takeDamage(damage)
     self.health = self.health - damage
+    if self.effects then
+        self.effects:addDamageNumber(self.x, self.y - 20, damage)
+        self.effects:addParticle(self.x, self.y, {1, 0, 0})
+    end
     return self.health <= 0
 end
 

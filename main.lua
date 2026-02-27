@@ -4,6 +4,7 @@ local Enemy = require("enemy")
 local Experience = require("experience")
 local Upgrade = require("upgrade")
 local UI = require("ui")
+local Save = require("save")
 local map = Map:new()
 local player = Player:new(1000, 1000)
 local enemies = {}
@@ -19,6 +20,8 @@ local highScore = 0
 local gameState = "menu"
 
 function love.load()
+    Save:load()
+    highScore = Save:getHighScore()
     map = Map:new()
     player = Player:new(1000, 1000)
     enemies = {}
@@ -72,9 +75,8 @@ function love.update(dt)
         -- 检查游戏结束
         if player.health <= 0 then
             gameState = "gameover"
-            if score > highScore then
-                highScore = score
-            end
+            Save:save(score, gameTime, kills)
+            highScore = Save:getHighScore()
         end
     end
 end

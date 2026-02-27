@@ -2,18 +2,24 @@ local Player = {}
 Player.__index = Player
 
 function Player:new(x, y)
-    return setmetatable({
+    local player = setmetatable({
         x = x,
         y = y,
         radius = 20,
         speed = 200,
         health = 100,
         maxHealth = 100,
-        invincibleTime = 0
+        invincibleTime = 0,
+        weapons = {}
     }, Player)
+    
+    local Weapon = require("weapon")
+    player.weapons[1] = Weapon.Sword:new()
+    
+    return player
 end
 
-function Player:update(dt, map)
+function Player:update(dt, map, enemies)
     -- 移动控制
     local dx, dy = 0, 0
     if love.keyboard.isDown("w") or love.keyboard.isDown("up") then
@@ -52,9 +58,19 @@ function Player:update(dt, map)
     if self.invincibleTime > 0 then
         self.invincibleTime = self.invincibleTime - dt
     end
+    
+    -- 更新武器
+    for _, weapon in ipairs(self.weapons) do
+        weapon:update(dt, self, enemies)
+    end
 end
 
 function Player:draw()
+    -- 绘制武器
+    for _, weapon in ipairs(self.weapons) do
+        weapon:draw(self)
+    end
+    
     -- 无敌时闪烁
     if self.invincibleTime > 0 and math.floor(self.invincibleTime * 10) % 2 == 0 then
         return

@@ -1,3 +1,5 @@
+local Map = require("map")
+local map = Map:new()
 local gameState = "menu"
 
 function love.load()
@@ -14,7 +16,7 @@ function love.draw()
     if gameState == "menu" then
         -- 绘制菜单
     elseif gameState == "playing" then
-        -- 绘制游戏
+        map:draw()
     end
 end
 

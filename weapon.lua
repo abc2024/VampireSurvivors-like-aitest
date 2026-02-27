@@ -63,4 +63,151 @@ end
 
 Weapon.Sword = Sword
 
+-- 弓箭武器
+local Arrow = {}
+Arrow.__index = Arrow
+setmetatable(Arrow, {__index = Weapon})
+
+function Arrow:new()
+    local weapon = Weapon:new("bow", 15, 0.8, 500)
+    setmetatable(weapon, Arrow)
+    weapon.projectiles = {}
+    return weapon
+end
+
+function Arrow:attack(player, enemies)
+    local nearestEnemy = nil
+    local nearestDist = self.range
+    
+    for _, enemy in ipairs(enemies) do
+        local dist = math.sqrt((enemy.x - player.x)^2 + (enemy.y - player.y)^2)
+        if dist < nearestDist then
+            nearestDist = dist
+            nearestEnemy = enemy
+        end
+    end
+    
+    if nearestEnemy then
+        local dx = nearestEnemy.x - player.x
+        local dy = nearestEnemy.y - player.y
+        local dist = math.sqrt(dx * dx + dy * dy)
+        
+        table.insert(self.projectiles, {
+            x = player.x,
+            y = player.y,
+            dx = (dx / dist) * 400,
+            dy = (dy / dist) * 400,
+            life = 2
+        })
+    end
+end
+
+function Arrow:update(dt, player, enemies)
+    self.cooldownTimer = self.cooldownTimer - dt
+    
+    if self.cooldownTimer <= 0 then
+        self:attack(player, enemies)
+        self.cooldownTimer = self.cooldown
+    end
+    
+    for i = #self.projectiles, 1, -1 do
+        local proj = self.projectiles[i]
+        proj.x = proj.x + proj.dx * dt
+        proj.y = proj.y + proj.dy * dt
+        proj.life = proj.life - dt
+        
+        if proj.life <= 0 then
+            table.remove(self.projectiles, i)
+        else
+            for _, enemy in ipairs(enemies) do
+                local dist = math.sqrt((enemy.x - proj.x)^2 + (enemy.y - proj.y)^2)
+                if dist < enemy.radius + 5 then
+                    enemy:takeDamage(self.damage)
+                    table.remove(self.projectiles, i)
+                    break
+                end
+            end
+        end
+    end
+end
+
+function Arrow:draw(player)
+    love.graphics.setColor(1, 0.5, 0)
+    for _, proj in ipairs(self.projectiles) do
+        love.graphics.circle("fill", proj.x, proj.y, 5)
+    end
+end
+
+Weapon.Arrow = Arrow
+
+-- 炸弹武器
+local Bomb = {}
+Bomb.__index = Bomb
+setmetatable(Bomb, {__index = Weapon})
+
+function Bomb:new()
+    local weapon = Weapon:new("bomb", 30, 2, 150)
+    setmetatable(weapon, Bomb)
+    weapon.explosions = {}
+    return weapon
+end
+
+function Bomb:attack(player, enemies)
+    local nearestEnemy = nil
+    local nearestDist = self.range * 2
+    
+    for _, enemy in ipairs(enemies) do
+        local dist = math.sqrt((enemy.x - player.x)^2 + (enemy.y - player.y)^2)
+        if dist < nearestDist then
+            nearestDist = dist
+            nearestEnemy = enemy
+        end
+    end
+    
+    if nearestEnemy then
+        table.insert(self.explosions, {
+            x = nearestEnemy.x,
+            y = nearestEnemy.y,
+            radius = 0,
+            maxRadius = self.range,
+            life = 0.5
+        })
+    end
+end
+
+function Bomb:update(dt, player, enemies)
+    self.cooldownTimer = self.cooldownTimer - dt
+    
+    if self.cooldownTimer <= 0 then
+        self:attack(player, enemies)
+        self.cooldownTimer = self.cooldown
+    end
+    
+    for i = #self.explosions, 1, -1 do
+        local exp = self.explosions[i]
+        exp.radius = exp.radius + 300 * dt
+        exp.life = exp.life - dt
+        
+        if exp.life <= 0 then
+            table.remove(self.explosions, i)
+        else
+            for _, enemy in ipairs(enemies) do
+                local dist = math.sqrt((enemy.x - exp.x)^2 + (enemy.y - exp.y)^2)
+                if dist < exp.radius and dist > exp.radius - 50 then
+                    enemy:takeDamage(self.damage * dt)
+                end
+            end
+        end
+    end
+end
+
+function Bomb:draw(player)
+    for _, exp in ipairs(self.explosions) do
+        love.graphics.setColor(1, 0.5, 0, 0.5)
+        love.graphics.circle("fill", exp.x, exp.y, exp.radius)
+    end
+end
+
+Weapon.Bomb = Bomb
+
 return Weapon

@@ -2,7 +2,7 @@ local Weapon = {}
 Weapon.__index = Weapon
 
 function Weapon:new(name, damage, cooldown, range)
-    return setmetatable({
+    local w = setmetatable({
         name = name,
         level = 1,
         damage = damage,
@@ -10,6 +10,7 @@ function Weapon:new(name, damage, cooldown, range)
         range = range,
         cooldownTimer = 0
     }, Weapon)
+    return w
 end
 
 function Weapon:update(dt, player, enemies)
@@ -22,7 +23,6 @@ function Weapon:update(dt, player, enemies)
 end
 
 function Weapon:attack(player, enemies)
-    -- 子类实现
 end
 
 function Weapon:upgrade()
@@ -33,18 +33,21 @@ function Weapon:upgrade()
 end
 
 function Weapon:draw(player)
-    -- 子类实现
 end
 
--- 剑武器
-local Sword = {}
+local Sword = setmetatable({}, {__index = Weapon})
 Sword.__index = Sword
-setmetatable(Sword, {__index = Weapon})
 
 function Sword:new()
-    local weapon = Weapon:new("sword", 20, 1, 100)
-    setmetatable(weapon, Sword)
-    return weapon
+    local w = setmetatable({
+        name = "sword",
+        level = 1,
+        damage = 20,
+        cooldown = 1,
+        range = 100,
+        cooldownTimer = 0
+    }, Sword)
+    return w
 end
 
 function Sword:attack(player, enemies)
@@ -63,16 +66,20 @@ end
 
 Weapon.Sword = Sword
 
--- 弓箭武器
-local Arrow = {}
+local Arrow = setmetatable({}, {__index = Weapon})
 Arrow.__index = Arrow
-setmetatable(Arrow, {__index = Weapon})
 
 function Arrow:new()
-    local weapon = Weapon:new("bow", 15, 0.8, 500)
-    setmetatable(weapon, Arrow)
-    weapon.projectiles = {}
-    return weapon
+    local w = setmetatable({
+        name = "bow",
+        level = 1,
+        damage = 15,
+        cooldown = 0.8,
+        range = 500,
+        cooldownTimer = 0,
+        projectiles = {}
+    }, Arrow)
+    return w
 end
 
 function Arrow:attack(player, enemies)
@@ -132,7 +139,7 @@ function Arrow:update(dt, player, enemies)
 end
 
 function Arrow:draw(player)
-    love.graphics.setColor(1, 0.5, 0)
+    love.graphics.setColor(1, 0.5, 0, 1)
     for _, proj in ipairs(self.projectiles) do
         love.graphics.circle("fill", proj.x, proj.y, 5)
     end
@@ -140,16 +147,20 @@ end
 
 Weapon.Arrow = Arrow
 
--- 炸弹武器
-local Bomb = {}
+local Bomb = setmetatable({}, {__index = Weapon})
 Bomb.__index = Bomb
-setmetatable(Bomb, {__index = Weapon})
 
 function Bomb:new()
-    local weapon = Weapon:new("bomb", 30, 2, 150)
-    setmetatable(weapon, Bomb)
-    weapon.explosions = {}
-    return weapon
+    local w = setmetatable({
+        name = "bomb",
+        level = 1,
+        damage = 30,
+        cooldown = 2,
+        range = 150,
+        cooldownTimer = 0,
+        explosions = {}
+    }, Bomb)
+    return w
 end
 
 function Bomb:attack(player, enemies)

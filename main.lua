@@ -6,11 +6,12 @@ local Upgrade = require("upgrade")
 local UI = require("ui")
 local Save = require("save")
 local Effects = require("effects")
-local map = Map:new()
-local player = Player:new(1000, 1000)
+
+local map = nil
+local player = nil
 local enemies = {}
-local experience = Experience:new()
-local effects = Effects:new()
+local experience = nil
+local effects = nil
 local upgradeOptions = {}
 local spawnTimer = 0
 local waveNumber = 1
@@ -22,13 +23,17 @@ local highScore = 0
 local gameState = "menu"
 
 function love.load()
+    math.randomseed(os.time())
+    
     Save:load()
     highScore = Save:getHighScore()
+    
     map = Map:new()
     player = Player:new(1000, 1000)
     enemies = {}
     experience = Experience:new()
     effects = Effects:new()
+    upgradeOptions = {}
     spawnTimer = 0
     waveNumber = 1
     waveTimer = 0
@@ -44,14 +49,12 @@ function love.update(dt)
         player:update(dt, map, enemies)
         map:update(player.x, player.y)
         
-        -- 更新经验
         if experience:update(dt, player) then
             experience:levelUp()
             upgradeOptions = Upgrade:getRandomOptions(3)
             gameState = "upgrade"
         end
         
-        -- 更新敌人
         for i = #enemies, 1, -1 do
             enemies[i]:update(dt, player)
             if enemies[i].health <= 0 then
@@ -62,21 +65,19 @@ function love.update(dt)
             end
         end
         
-        -- 敌人生成
         spawnTimer = spawnTimer + dt
-        if spawnTimer >= 2 - waveNumber * 0.1 then
+        local spawnInterval = math.max(0.5, 2 - waveNumber * 0.1)
+        if spawnTimer >= spawnInterval then
             spawnEnemy()
             spawnTimer = 0
         end
         
-        -- 波次计时
         waveTimer = waveTimer + dt
         if waveTimer >= 30 then
             waveNumber = waveNumber + 1
             waveTimer = 0
         end
         
-        -- 检查游戏结束
         if player.health <= 0 then
             gameState = "gameover"
             Save:save(score, gameTime, kills)
@@ -91,8 +92,12 @@ function spawnEnemy()
     local x = player.x + math.cos(angle) * distance
     local y = player.y + math.sin(angle) * distance
     
+    x = math.max(50, math.min(1950, x))
+    y = math.max(50, math.min(1950, y))
+    
     local types = {"zombie", "bat", "gargoyle"}
-    local type = types[math.random(1, math.min(waveNumber, #types))]
+    local typeIndex = math.random(1, math.min(waveNumber, #types))
+    local type = types[typeIndex]
     
     local enemy = Enemy:new(x, y, type)
     enemy:setEffects(effects)
@@ -102,8 +107,10 @@ end
 function love.draw()
     if gameState == "menu" then
         UI:drawMenu(highScore)
+        
     elseif gameState == "playing" then
-        map:draw()
+        map:drawBackground()
+        
         experience:draw()
         effects:draw()
         
@@ -112,20 +119,27 @@ function love.draw()
         end
         
         player:draw()
+        
+        map:drawForeground()
+        
         UI:drawGameUI(player, experience, waveNumber, gameTime)
         
-        -- 显示FPS
         love.graphics.setColor(1, 1, 1)
         love.graphics.print("FPS: " .. love.timer.getFPS(), 10, love.graphics.getHeight() - 30)
         
     elseif gameState == "upgrade" then
-        map:draw()
+        map:drawBackground()
         experience:draw()
         effects:draw()
+        
         for _, enemy in ipairs(enemies) do
             enemy:draw()
         end
+        
         player:draw()
+        
+        map:drawForeground()
+        
         drawUpgradeScreen()
         
     elseif gameState == "gameover" then
@@ -134,14 +148,17 @@ function love.draw()
 end
 
 function drawUpgradeScreen()
+    local screenWidth = love.graphics.getWidth()
+    local screenHeight = love.graphics.getHeight()
+    
     love.graphics.setColor(0, 0, 0, 0.8)
-    love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), love.graphics.getHeight())
+    love.graphics.rectangle("fill", 0, 0, screenWidth, screenHeight)
     
     love.graphics.setColor(1, 1, 1)
-    love.graphics.print("Choose an upgrade:", love.graphics.getWidth() / 2 - 60, 200)
+    love.graphics.print("Choose an upgrade:", screenWidth / 2 - 60, 200)
     
     for i, option in ipairs(upgradeOptions) do
-        local x = love.graphics.getWidth() / 2 - 150
+        local x = screenWidth / 2 - 150
         local y = 250 + i * 100
         
         love.graphics.setColor(0.2, 0.2, 0.3)
@@ -183,6 +200,7 @@ function startGame()
     enemies = {}
     experience = Experience:new()
     effects = Effects:new()
+    upgradeOptions = {}
     gameTime = 0
     kills = 0
     score = 0

@@ -14,19 +14,23 @@ function Map:update(playerX, playerY)
     self.camera.y = playerY - love.graphics.getHeight() / 2
 end
 
-function Map:draw()
+function Map:drawBackground()
     love.graphics.push()
     love.graphics.translate(-self.camera.x, -self.camera.y)
     
-    -- 绘制地图背景
     love.graphics.setColor(0.2, 0.5, 0.2)
     love.graphics.rectangle("fill", 0, 0, self.width, self.height)
     
-    -- 绘制边界
     love.graphics.setColor(0.1, 0.3, 0.1)
     love.graphics.rectangle("line", 0, 0, self.width, self.height)
-    
+end
+
+function Map:drawForeground()
     love.graphics.pop()
+end
+
+function Map:getCamera()
+    return self.camera.x, self.camera.y
 end
 
 function Map:isInBounds(x, y, radius)

@@ -20,7 +20,6 @@ function Experience:update(dt, player)
         local dist = math.sqrt((gem.x - player.x)^2 + (gem.y - player.y)^2)
         
         if dist < 100 then
-            -- 吸引到玩家
             gem.x = gem.x + (player.x - gem.x) * 5 * dt
             gem.y = gem.y + (player.y - gem.y) * 5 * dt
             
